@@ -38,7 +38,7 @@ const userKeyAuth: MiddlewareHandler<{
     return c.json({ success: false, error: "Unauthorized: Missing Key" }, 401);
   }
   const user = await c.env.DB.prepare(
-    "SELECT user_key FROM users WHERE status = 1AND user_key = ?",
+    "SELECT user_key FROM users WHERE status = 1 AND user_key = ?",
   )
     .bind(key)
     .first<{ user_key: string }>();

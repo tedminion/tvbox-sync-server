@@ -304,21 +304,48 @@ app.post("/api/otp/generate", jwtAuth, async (c) => {
 
 app.post("/api/tvbox/history", userKeyAuth, async (c) => {
   const data = await c.req.json();
+  const num = (v) => (v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
   await c.env.DB.prepare(
     `
-    INSERT OR REPLACE INTO history (user_key, key, vodPic, vodName, position, duration, cid, createTime) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO history (user_key, key, vodPic, vodName, vodFlag, vodRemarks, episodeUrl,
+      revSort, revPlay, createTime, opening, ending, position, duration, speed, scale, cid)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(user_key, key) DO UPDATE SET
+      vodPic = COALESCE(excluded.vodPic, history.vodPic),
+      vodName = COALESCE(excluded.vodName, history.vodName),
+      vodFlag = COALESCE(excluded.vodFlag, history.vodFlag),
+      vodRemarks = COALESCE(excluded.vodRemarks, history.vodRemarks),
+      episodeUrl = COALESCE(excluded.episodeUrl, history.episodeUrl),
+      revSort = COALESCE(excluded.revSort, history.revSort),
+      revPlay = COALESCE(excluded.revPlay, history.revPlay),
+      createTime = excluded.createTime,
+      opening = COALESCE(excluded.opening, history.opening),
+      ending = COALESCE(excluded.ending, history.ending),
+      position = excluded.position,
+      duration = excluded.duration,
+      speed = COALESCE(excluded.speed, history.speed),
+      scale = COALESCE(excluded.scale, history.scale),
+      cid = COALESCE(excluded.cid, history.cid)
   `,
   )
     .bind(
       c.get("userKey"),
       data.key,
-      data.vodPic,
-      data.vodName,
-      data.position,
-      data.duration,
-      data.cid,
+      data.vodPic ?? null,
+      data.vodName ?? null,
+      data.vodFlag ?? null,
+      data.vodRemarks ?? null,
+      data.episodeUrl ?? null,
+      data.revSort === undefined ? null : data.revSort ? 1 : 0,
+      data.revPlay === undefined ? null : data.revPlay ? 1 : 0,
       Date.now(),
+      num(data.opening),
+      num(data.ending),
+      num(data.position),
+      num(data.duration),
+      num(data.speed),
+      num(data.scale),
+      num(data.cid),
     )
     .run();
   return success(c, true);
